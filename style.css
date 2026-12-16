@@ -1,15 +1,13 @@
-@import url('https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;700&display=swap');
-
 /* GLOBAL */
 * {
 	margin: 0;
 	padding: 0;
 	box-sizing: border-box;
-	font-family: 'Open Sans', sans-serif;
+	font-family: 'Open Sans', system-ui, sans-serif;
 }
 
 .light_theme {
-  --main-game-font-color: #000000;
+	--main-game-font-color: #000000;
 	--bg-body: #2F9CE0;
 	--bg-center-body: #cafaea;
 	--bg-btn: #32f132;
@@ -17,11 +15,10 @@
 	--border-btn-hover: #8b8b8b;
 	--bg-genius: #ffffff;
 	--border-genius: #ffffff;
-	--bg-next-level: #ffffff;
-	--border-next-level: #000000;
 	--bg-game-over: #ffffff;
 	--border-game-over: #000000;
 	--icon-theme-transform: scaleX(1);
+	--focus-color: #000000;
 }
 
 .dark_theme {
@@ -33,11 +30,10 @@
 	--border-btn-hover: #000000;
 	--bg-genius: #000000;
 	--border-genius: #032d3e;
-	--bg-next-level: #ffffff;
-	--border-next-level: #000000;
 	--bg-game-over: #ffffff;
 	--border-game-over: #000000;
 	--icon-theme-transform: scaleX(-1);
+	--focus-color: #ffffff;
 }
 
 h1, h2, h3 {
@@ -61,6 +57,11 @@ body {
 	background: radial-gradient(circle, var(--bg-center-body) 0%, var(--bg-body) 100%);
 }
 
+:focus-visible {
+	outline: 3px solid var(--focus-color);
+	outline-offset: 3px;
+}
+
 /* CLASSES GLOBAIS */
 .btn {
 	border: 1px solid transparent;
@@ -70,10 +71,7 @@ body {
 	font-weight: 700;
 	transition: 0.3s ease-in-out;
 	text-decoration: none;
-
 	box-shadow: 5px 5px 5px 2px rgba(0,0,0,0.75);
-	-webkit-box-shadow: 5px 5px 5px 2px rgba(0,0,0,0.75);
-	-moz-box-shadow: 5px 5px 5px 2px rgba(0,0,0,0.75);
 }
 
 .btn:hover {
@@ -109,14 +107,6 @@ body {
 	background-color: #183bb9;
 }
 
-.btn_green {
-	color: #000;
-	background-color: #32f132;
-}
-.btn_green:hover {
-	background-color: #18b918;
-}
-
 /* MAIN GAME */
 main {
 	display: flex;
@@ -132,8 +122,21 @@ header {
 	margin-bottom: 10px;
 }
 
-.dark_mode {
+.icon_btn {
+	background: none;
+	border: none;
+	border-radius: 50%;
+	padding: 4px;
+	font-size: 24px;
+	line-height: 1;
 	cursor: pointer;
+}
+
+.icon_btn img {
+	display: block;
+}
+
+.dark_mode {
 	transition: 0.3s ease-in-out;
 	transform: var(--icon-theme-transform);
 }
@@ -151,65 +154,98 @@ header {
 	color: red;
 }
 
+.status {
+	min-height: 1.5em;
+	margin-bottom: 15px;
+	font-weight: 700;
+	color: var(--main-game-font-color);
+}
+
+.hint {
+	margin-top: 15px;
+	font-size: 14px;
+	text-align: center;
+	color: var(--main-game-font-color);
+}
+
 .genius {
 	display: grid;
 	grid-template-areas: 'verde vermelho'
 	'amarelo azul';
+	grid-template-columns: 1fr 1fr;
+	grid-template-rows: 1fr 1fr;
 	grid-gap: 10px;
 	border: 1px solid var(--bg-genius);
 	background-color: var(--border-genius);
 	border-radius: 100%;
-	width: 300px;
-	height: 300px;
+	width: min(80vw, 360px);
+	aspect-ratio: 1;
+	touch-action: manipulation;
+	-webkit-tap-highlight-color: transparent;
 }
 
-.blue, .yellow, .red, .green {
+/* Enquanto a sequência toca, o tabuleiro não recebe cliques */
+.genius.locked button {
+	cursor: default;
+}
+
+.genius button {
+	border: none;
 	cursor: pointer;
-	transition: 0.3s ease-in-out;
+	transition: 0.15s ease-in-out;
 }
 
-.blue:active, .yellow:active, .red:active, .green:active {
-	transform: scale(0.9);
+.genius button:active {
+	transform: scale(0.95);
 }
-.blue:hover, .yellow:hover, .red:hover, .green:hover {
+.genius button:hover {
 	filter: brightness(1.2);
 }
 
 .blue {
 	grid-area: azul;
-	background-color: blue;
+	background-color: #0040c8;
 	border-bottom-right-radius: 100%;
 }
 
 .yellow {
 	grid-area: amarelo;
-	background-color: yellow;
+	background-color: #d4c000;
 	border-bottom-left-radius: 100%;
 }
 
 .red {
 	grid-area: vermelho;
-	background-color: red;
+	background-color: #c80000;
 	border-top-right-radius: 100%;
 }
 
 .green {
 	grid-area: verde;
-	background-color: green;
+	background-color: #008a00;
 	border-top-left-radius: 100%;
 }
 
-.selected {
-	opacity: 0.3;
-	transform: scale(0.9);
+/* A cor tocada acende e brilha */
+.genius button.selected {
+	filter: brightness(1.8) saturate(1.2);
+	box-shadow: 0 0 30px 8px rgba(255, 255, 255, 0.7);
+	transform: scale(0.97);
+}
 
-	box-shadow: 6px 6px 86px 10px rgba(0,0,0,0.75) inset;
-	-webkit-box-shadow: 6px 6px 86px 10px rgba(0,0,0,0.75) inset;
-	-moz-box-shadow: 6px 6px 86px 10px rgba(0,0,0,0.75) inset;
+/* Erro: o tabuleiro treme */
+.shake {
+	animation: shake 0.4s ease-in-out;
+}
+
+@keyframes shake {
+	0%, 100% { transform: translateX(0); }
+	20%, 60% { transform: translateX(-10px); }
+	40%, 80% { transform: translateX(10px); }
 }
 
 .popover {
-	background-color: var(--bg-next-level);
+	background-color: var(--bg-game-over);
 
 	position: absolute;
 	display: flex;
@@ -223,31 +259,17 @@ header {
 	border-radius: 10px;
 }
 
-.next-level {
-	box-shadow: 0px 0px 59px 13px #06b82de3;
-	-webkit-box-shadow: 0px 0px 59px 13px#06b82de3;
-	-moz-box-shadow: 0px 0px 59px 13px #06b82de3;
-
-	border: 1px solid var(--border-next-level);
-}
-
 .game-over {
-	background-color: var(--bg-game-over);
-
 	box-shadow: 0px 0px 59px 13px #ff0000e3;
-	-webkit-box-shadow: 0px 0px 59px 13px #ff0000e3;
-	-moz-box-shadow: 0px 0px 59px 13px #ff0000e3;
-
 	border: 1px solid var(--border-game-over);
 }
 
-.win, .defeat, .score2 {
+.defeat, .score2 {
 	font-weight: 900;
 }
 
-.win { color: #32f132; }
 .defeat { color: #9f0c0c; }
-.score2 { 
+.score2 {
 	border-width: 3px 0 3px 0;
 	border-style: double;
 	width: 100%;
@@ -269,11 +291,20 @@ header {
 
 footer {
 	font-size: 12px;
-	padding: 0 80px;
+	padding: 0 20px;
 	margin-top: 50px;
+	text-align: center;
 	color: var(--main-game-font-color);
 }
 footer a{
 	text-decoration: none;
 	color: var(--main-game-font-color);
+}
+
+/* Menos movimento para quem pediu isso no sistema */
+@media (prefers-reduced-motion: reduce) {
+	*, *::before, *::after {
+		animation: none !important;
+		transition: none !important;
+	}
 }

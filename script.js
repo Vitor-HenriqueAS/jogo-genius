@@ -1,184 +1,258 @@
-const colors = [...document.querySelectorAll('.genius div')].reverse();
+// ELEMENTOS
 const genius = document.querySelector('.genius');
+const colors = [...document.querySelectorAll('.genius button')]; // 0 verde, 1 vermelho, 2 amarelo, 3 azul
 
 const startGame = document.querySelector('#startGame');
+const hint = document.querySelector('.hint');
 const myScore = document.querySelector('.score > span');
 const myScore2 = document.querySelector('.score2 > span');
 const myRecord = document.querySelector('.recorde > span');
 const myPoints = document.querySelector('.points');
+const statusText = document.querySelector('.status');
 
 const windowGameOver = document.querySelector('.game-over');
 const btnRestart = document.querySelector('#restart');
+const btnBack = document.querySelector('#backToStart');
 
-const windowNextLevel = document.querySelector('.next-level');
-const btnImReady = document.querySelector('#imReady');
+const themeToggle = document.querySelector('#themeToggle');
+const soundToggle = document.querySelector('#soundToggle');
 
-const lightDark = document.querySelector('.dark_mode');
-
-let order = [];
-let clickedOrder = [];
-let score = 0;
-let record = 0;
-let startGenius = false;
-let acceptingInput = false;
-
-// Recorde salvo no localStorage (não expira). Lê o cookie antigo só para não perder recordes já salvos.
+// CONFIGURAÇÃO
 const RECORD_KEY = 'genius:record';
-let savedRecord = Number(localStorage.getItem(RECORD_KEY)) || getCookieValue("cookieRecord") || 0;
+const THEME_KEY = 'genius:theme';
+const SOUND_KEY = 'genius:sound';
 
-// Valor de um cookie (usado só para migrar o recorde antigo)
+// Notas do Simon original: verde E3, vermelho A4, amarelo C#4, azul E4
+const FREQUENCIES = [164.81, 440, 277.18, 329.63];
+const ERROR_FREQUENCY = 98;
+
+// Teclas: posição no tabuleiro (Q W em cima, A S embaixo) ou 1 a 4
+const KEYS = { q: 0, w: 1, a: 2, s: 3, 1: 0, 2: 1, 3: 2, 4: 3 };
+
+const PAUSE_BETWEEN_LEVELS = 800;
+
+// ESTADO DO JOGO
+const state = {
+	sequence: [],
+	step: 0,
+	score: 0,
+	record: Number(localStorage.getItem(RECORD_KEY)) || getCookieValue('cookieRecord') || 0,
+	acceptingInput: false,
+	soundOn: localStorage.getItem(SOUND_KEY) !== 'off',
+	gameId: 0, // muda a cada partida, para cancelar uma sequência que ainda esteja tocando
+};
+
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+// Valor de um cookie (usado só para migrar o recorde antigo, salvo em cookie)
 function getCookieValue(cookieName) {
 	const cookieMatch = document.cookie.match(new RegExp(`(^| )${cookieName}=([^;]+)`));
 	return cookieMatch ? parseInt(cookieMatch[2]) : null;
 }
 
-window.addEventListener('load', () => {
-	myRecord.innerHTML = savedRecord;
-});
+// SOM (Web Audio API, sem arquivos de áudio)
+let audioContext = null;
 
-lightDark.onclick = () => {
-	document.body.classList.toggle('dark_theme');
-	document.body.classList.toggle('light_theme');
-}
+const playTone = (frequency, duration, type = 'sine') => {
+	if (!state.soundOn) return;
+	const AudioCtx = window.AudioContext || window.webkitAudioContext;
+	if (!AudioCtx) return;
 
-//Cria ordem aleatória de Cores
-let shuffleOrder = () => {
-	let colorOrder = Math.floor(Math.random() * 4);
-	order[order.length] = colorOrder;
-	clickedOrder = [];
-	acceptingInput = false;
+	audioContext = audioContext || new AudioCtx();
+	if (audioContext.state === 'suspended') audioContext.resume();
 
-	for(let i in order) {
-		let elementColor = createColorElement(order[i]);
-		lightColor(elementColor, Number(i) + 1);
+	const oscillator = audioContext.createOscillator();
+	const gain = audioContext.createGain();
+	const now = audioContext.currentTime;
+	const seconds = duration / 1000;
+
+	oscillator.type = type;
+	oscillator.frequency.value = frequency;
+
+	// Sobe e desce o volume rapidinho para não estalar
+	gain.gain.setValueAtTime(0.0001, now);
+	gain.gain.exponentialRampToValueAtTime(0.25, now + 0.02);
+	gain.gain.exponentialRampToValueAtTime(0.0001, now + seconds);
+
+	oscillator.connect(gain).connect(audioContext.destination);
+	oscillator.start(now);
+	oscillator.stop(now + seconds + 0.02);
+};
+
+// VELOCIDADE: começa em 500 ms por cor e acelera a cada 4 níveis, até 260 ms
+const stepInterval = () => Math.max(260, 500 - Math.floor((state.sequence.length - 1) / 4) * 60);
+
+// Acende uma cor (com som) pelo tempo indicado
+const lightColor = async (color, duration) => {
+	const element = colors[color];
+	element.classList.add('selected');
+	playTone(FREQUENCIES[color], duration);
+	await sleep(duration);
+	element.classList.remove('selected');
+};
+
+const setStatus = (text) => {
+	statusText.textContent = text;
+};
+
+// Toca a sequência inteira; os cliques só são aceitos depois que ela termina
+const playSequence = async () => {
+	const gameId = state.gameId;
+	const interval = stepInterval();
+
+	state.acceptingInput = false;
+	genius.classList.add('locked');
+	setStatus(`Nível ${state.sequence.length}: observe`);
+
+	for (const color of state.sequence) {
+		await lightColor(color, interval * 0.6);
+		await sleep(interval * 0.4);
+		if (gameId !== state.gameId) return; // a partida foi reiniciada no meio
 	}
 
-	// Só libera os cliques depois que a sequência termina de tocar
+	state.acceptingInput = true;
+	genius.classList.remove('locked');
+	setStatus('Sua vez!');
+};
+
+// Sorteia mais uma cor e toca a sequência
+const nextRound = () => {
+	state.sequence.push(Math.floor(Math.random() * colors.length));
+	state.step = 0;
+	playSequence();
+};
+
+const updateScore = () => {
+	myScore.textContent = state.score;
+
+	if (state.score > state.record) {
+		state.record = state.score;
+		localStorage.setItem(RECORD_KEY, state.record);
+	}
+	myRecord.textContent = state.record;
+};
+
+// Jogada do usuário (clique, toque ou tecla)
+const handleInput = (color) => {
+	if (!state.acceptingInput) return;
+
+	if (color !== state.sequence[state.step]) {
+		gameOver();
+		return;
+	}
+
+	lightColor(color, 200);
+	state.step++;
+
+	// Completou a sequência: soma o ponto e segue para o próximo nível sem pausa
+	if (state.step === state.sequence.length) {
+		state.acceptingInput = false;
+		state.score++;
+		updateScore();
+		setStatus('Acertou!');
+		const gameId = state.gameId;
+		setTimeout(() => {
+			if (gameId === state.gameId) nextRound();
+		}, PAUSE_BETWEEN_LEVELS);
+	}
+};
+
+// Erro: treme o tabuleiro, toca um som grave e mostra o Game Over
+const gameOver = () => {
+	state.acceptingInput = false;
+	genius.classList.add('locked', 'shake');
+	playTone(ERROR_FREQUENCY, 500, 'sawtooth');
+	setStatus('Errou!');
+
 	setTimeout(() => {
-		acceptingInput = true;
-	}, order.length * 500);
-}
+		genius.classList.remove('shake');
+		myScore2.textContent = state.score;
+		btnRestart.disabled = false;
+		windowGameOver.classList.remove('disabled');
+		btnRestart.focus();
+	}, 600);
+};
 
-//Acende a próxima cor
-let lightColor = (element, number) => {
-	number = number * 500;
+// Começa uma partida nova
+const playGame = () => {
+	state.gameId++;
+	state.sequence = [];
+	state.score = 0;
+	myScore.textContent = state.score;
 
-	setTimeout(() => {
-		element.classList.add('selected');
-	}, number - 250);
-
-	setTimeout(() => {
-		element.classList.remove('selected');
-	}, number);
-}
-
-//checa se os botoes clicados são as mesmas ordem geradas no jogo
-let checkOrder = () => {
-	for(let i in clickedOrder) {
-		if(clickedOrder[i] != order[i]) {
-			gameOver();
-			return;
-		}
-	}
-	if(clickedOrder.length == order.length) {
-		nextLevel();
-	}
-}
-
-//funcao para o clique do usuário
-let handleClick = (color) => {
-	if(!acceptingInput) return;
-
-	clickedOrder[clickedOrder.length] = color;
-
-	// Errou ou completou a sequência: trava novos cliques até a próxima rodada
-	const lastIndex = clickedOrder.length - 1;
-	if(clickedOrder[lastIndex] != order[lastIndex] || clickedOrder.length == order.length) {
-		acceptingInput = false;
-	}
-
-	createColorElement(color).classList.add('selected');
-
-	setTimeout(() => {
-		createColorElement(color).classList.remove('selected');
-		checkOrder();
-	}, 250);
-}
-
-//funcao que retorna a cor
-let createColorElement = (color) => {
-	return colors[color];
-}
-
-//funcao para proximo level do jogo
-let nextLevel = () => {
-	if(!startGenius) {
-		shuffleOrder();
-		startGenius = true;
-	} else {
-		btnImReady.disabled = false;
-		windowNextLevel.classList.remove('disabled');
-	}
-}
-
-//funcao para game over
-let gameOver = () => {
-	acceptingInput = false;
-	myScore2.innerHTML = score;
-
-	btnRestart.disabled = false;
-	windowGameOver.classList.remove('disabled');
-
-	order = [];
-	clickedOrder = [];
-}
-
-//funcao inicia jogo
-let playGame = () => {
-	score = 0;
-	startGenius = false;
-	myScore.innerHTML = score;
+	windowGameOver.classList.add('disabled');
+	startGame.classList.add('disabled');
+	hint.classList.add('disabled');
 	genius.classList.remove('disabled');
 	myPoints.classList.remove('disabled');
-	nextLevel();
-}
+	statusText.classList.remove('disabled');
 
-//eventos de clique para as cores
-colors.forEach((color, index) => color.addEventListener('click', () => handleClick(index)));
+	setTimeout(nextRound, 500);
+};
 
-//inicia o jogo
+// Volta para a tela inicial sem recarregar a página
+const backToStart = () => {
+	state.gameId++;
+	state.acceptingInput = false;
+	windowGameOver.classList.add('disabled');
+	genius.classList.add('disabled');
+	statusText.classList.add('disabled');
+	startGame.classList.remove('disabled');
+	startGame.disabled = false;
+	hint.classList.remove('disabled');
+	startGame.focus();
+};
+
+// TEMA (salvo no navegador; sem escolha salva, segue o tema do sistema)
+const applyTheme = (dark) => {
+	document.documentElement.classList.toggle('dark_theme', dark);
+	document.documentElement.classList.toggle('light_theme', !dark);
+	themeToggle.setAttribute('aria-pressed', String(dark));
+};
+
+const applySound = () => {
+	soundToggle.setAttribute('aria-pressed', String(state.soundOn));
+	soundToggle.querySelector('span').textContent = state.soundOn ? '🔊' : '🔇';
+};
+
+// EVENTOS
+colors.forEach((element, index) => element.addEventListener('click', () => handleInput(index)));
+
+document.addEventListener('keydown', (event) => {
+	if (event.repeat || event.ctrlKey || event.metaKey || event.altKey) return;
+	const color = KEYS[event.key.toLowerCase()];
+	if (color === undefined || genius.classList.contains('disabled')) return;
+	event.preventDefault();
+	handleInput(color);
+});
+
 // Os botões são desativados no clique para que um duplo clique não rode a ação duas vezes
 startGame.addEventListener('click', () => {
 	startGame.disabled = true;
-	setTimeout(() => {
-		playGame();
-	},500);
+	playGame();
 });
 
 btnRestart.addEventListener('click', () => {
 	btnRestart.disabled = true;
-	setTimeout(() => {
-		windowGameOver.classList.add('disabled');
-		windowNextLevel.classList.add('disabled');
-		playGame();
-	}, 500);
+	playGame();
 });
 
-btnImReady.addEventListener('click', () => {
-	btnImReady.disabled = true;
-	score++;
-	record = Math.max(score, record);
+btnBack.addEventListener('click', backToStart);
 
-	if (record > savedRecord) {
-		savedRecord = record;
-		localStorage.setItem(RECORD_KEY, savedRecord);
-	}
-
-	setTimeout(() => {
-		windowNextLevel.classList.add('disabled');
-		shuffleOrder();
-	}, 500);
-	
-	myScore.innerHTML = score;
-	myRecord.innerHTML = savedRecord;
+themeToggle.addEventListener('click', () => {
+	const dark = !document.documentElement.classList.contains('dark_theme');
+	applyTheme(dark);
+	localStorage.setItem(THEME_KEY, dark ? 'dark' : 'light');
 });
+
+soundToggle.addEventListener('click', () => {
+	state.soundOn = !state.soundOn;
+	localStorage.setItem(SOUND_KEY, state.soundOn ? 'on' : 'off');
+	applySound();
+});
+
+// INÍCIO
+applyTheme(document.documentElement.classList.contains('dark_theme'));
+applySound();
+myRecord.textContent = state.record;
+document.querySelector('#year').textContent = new Date().getFullYear();
