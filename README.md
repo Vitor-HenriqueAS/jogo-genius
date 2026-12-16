@@ -25,6 +25,14 @@ O jogo Genius tem como objetivo avaliar a memória dos jogadores de maneira inte
 - **Enter** ou **espaço** começa a partida e recomeça depois do Game Over.
 - Durante a sua vez, o jogo mostra quantas cores você já acertou da sequência, e o Game Over avisa quando você bate o recorde.
 
+### ⚙️ Opções da partida
+
+Na tela inicial dá para ajustar a partida (as escolhas ficam salvas):
+
+- **Dificuldade**: Fácil (sequência mais lenta), Normal ou Rápido.
+- **Modo reverso**: repita a sequência de trás para frente.
+- **Segunda chance**: um erro é perdoado por partida, e a sequência toca de novo para você recomeçar a rodada.
+
 ---
 
 ## 🛠 Tecnologias

@@ -168,6 +168,89 @@ header {
 	color: var(--main-game-font-color);
 }
 
+.mode-info {
+	margin-top: 6px;
+	font-size: 14px;
+	color: var(--main-game-font-color);
+}
+
+/* OPÇÕES DA PARTIDA (só na tela inicial) */
+.options {
+	display: flex;
+	flex-direction: column;
+	gap: 14px;
+	width: min(100%, 340px);
+	margin-top: 25px;
+	padding: 16px;
+	border: 2px solid var(--main-game-font-color);
+	border-radius: 12px;
+	color: var(--main-game-font-color);
+}
+
+.option-group {
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+}
+
+.option-label {
+	font-weight: 700;
+}
+
+.segmented {
+	display: grid;
+	grid-template-columns: repeat(3, 1fr);
+	border: 2px solid var(--main-game-font-color);
+	border-radius: 8px;
+	overflow: hidden;
+}
+
+.segmented button {
+	padding: 8px 0;
+	border: 0;
+	background: transparent;
+	color: var(--main-game-font-color);
+	font: inherit;
+	cursor: pointer;
+}
+
+.segmented button + button {
+	border-left: 2px solid var(--main-game-font-color);
+}
+
+.segmented button[aria-pressed="true"] {
+	background: var(--main-game-font-color);
+	color: var(--bg-center-body);
+	font-weight: 700;
+}
+
+.toggle {
+	display: flex;
+	align-items: flex-start;
+	gap: 10px;
+	cursor: pointer;
+}
+
+.toggle input {
+	width: 20px;
+	height: 20px;
+	margin-top: 2px;
+	flex-shrink: 0;
+	accent-color: var(--bg-btn);
+	cursor: pointer;
+}
+
+.toggle span {
+	display: flex;
+	flex-direction: column;
+	gap: 2px;
+}
+
+.toggle small {
+	font-size: 13px;
+	opacity: 0.85;
+}
+
 .genius {
 	display: grid;
 	grid-template-areas: 'verde vermelho'
