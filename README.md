@@ -16,6 +16,13 @@ O jogo Genius tem como objetivo avaliar a memória dos jogadores de maneira inte
 
 [Visualização do Jogo Genius](https://vitor-henriqueas.github.io/jogo-genius/)
 
+### 🎮 Como jogar
+
+- Clique em **Iniciar Jogo**, observe a sequência de cores e sons e repita na mesma ordem.
+- Dá para jogar clicando, tocando na tela ou pelo teclado: **Q** (verde), **W** (vermelho), **A** (amarelo) e **S** (azul), ou **1** a **4**.
+- A cada nível a sequência ganha uma cor e fica um pouco mais rápida.
+- O recorde, o tema e a opção de som ficam salvos no navegador.
+
 ---
 
 ## 🛠 Tecnologias

@@ -1,73 +1,84 @@
 <!DOCTYPE html>
-<html lang="pt-BR">
+<html lang="pt-BR" class="light_theme">
 <head>
 	<meta charset="UTF-8">
-	<meta http-equiv="X-UA-Compatible" content="IE=edge">
 	<meta name="viewport" content="width=device-width, initial-scale=1.0">
-	<link rel="stylesheet" href="style.css">
-	<link rel="shortcut icon" href="img/favicon.ico" type="image/x-icon">
 	<title>Genius - Jogo</title>
+	<meta name="description" content="Jogo Genius em HTML, CSS e JavaScript: repita a sequência de cores e sons, jogue pelo teclado ou toque e bata o seu recorde.">
+
+	<meta property="og:type" content="website">
+	<meta property="og:title" content="Genius - Jogo">
+	<meta property="og:description" content="Repita a sequência de cores e sons e bata o seu recorde.">
+	<meta property="og:url" content="https://vitor-henriqueas.github.io/jogo-genius/">
+
+	<!-- Aplica o tema salvo antes da primeira pintura, para a tela não piscar -->
+	<script>
+		(() => {
+			const saved = localStorage.getItem('genius:theme');
+			const dark = saved ? saved === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
+			if (dark) document.documentElement.className = 'dark_theme';
+		})();
+	</script>
+
+	<link rel="preconnect" href="https://fonts.googleapis.com">
+	<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+	<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;700&display=swap">
+	<link rel="stylesheet" href="style.css">
+	<link rel="icon" href="img/favicon.ico" type="image/x-icon">
+	<script src="script.js" defer></script>
 </head>
-<body class="light_theme">
+<body>
 
 	<header>
 		<h1 class="title">Genius</h1>
-		<img src="img/dia-e-noite.png" class="dark_mode" alt="Icon Dark Mode">
+		<button type="button" class="icon_btn dark_mode" id="themeToggle" aria-pressed="false" aria-label="Tema escuro">
+			<img src="img/dia-e-noite.png" alt="" width="32" height="32">
+		</button>
+		<button type="button" class="icon_btn" id="soundToggle" aria-pressed="true" aria-label="Som">
+			<span aria-hidden="true">🔊</span>
+		</button>
 	</header>
 
 	<main>
 		<div class="points disabled">
-			<h3 class="score">Minha Pontuação: <span>0</span></h3>
+			<h3 class="score">Minha Pontuação: <span aria-live="polite">0</span></h3>
 			<h5 class="recorde">Recorde: <span>0</span></h5>
 		</div>
+
+		<p class="status disabled" aria-live="polite"></p>
+
 		<button type="button" class="btn btn_start" id="startGame">Iniciar Jogo</button>
+		<p class="hint">Jogue clicando nas cores ou pelas teclas Q, W, A e S (ou 1 a 4).</p>
 
 		<!-- INTERFACE DO GENIUS -->
 
-		<div class="genius disabled">
-			<div class="blue"></div>
-			<div class="yellow"></div>
-			<div class="red"></div>
-			<div class="green"></div>
-		</div>
-
-		<!-- POPOVER DE VITÓRIA -->
-
-		<div class="popover next-level disabled">
-			<h2>Parabéns! Você <span class="win">Acertou</span></h2>
-
-			<h2>
-				Clique em <br> Estou Preparado<br><br> 
-				Se estiver pronto para o próximo nível!
-			</h2>
-
-			<div class="popover_btns">
-				<button type="button" class="btn btn_green" id="imReady" disabled>CONTINUAR</button>
-			</div>
+		<div class="genius disabled" role="group" aria-label="Cores do Genius">
+			<button type="button" class="green" data-color="0" aria-label="Verde, tecla Q ou 1"></button>
+			<button type="button" class="red" data-color="1" aria-label="Vermelho, tecla W ou 2"></button>
+			<button type="button" class="yellow" data-color="2" aria-label="Amarelo, tecla A ou 3"></button>
+			<button type="button" class="blue" data-color="3" aria-label="Azul, tecla S ou 4"></button>
 		</div>
 
 		<!-- POPOVER DE GAME OVER -->
 
-		<div class="popover game-over disabled">
-			<h2>
-					Você <span class="defeat">Perdeu</span> o Jogo! <br><br> 
-					Clique em RESTART para iniciar um novo jogo
+		<div class="popover game-over disabled" role="dialog" aria-labelledby="gameOverTitle">
+			<h2 id="gameOverTitle">
+				Você <span class="defeat">Perdeu</span> o Jogo! <br><br>
+				Clique em RESTART para iniciar um novo jogo
 			</h2>
 
 			<h2 class="score2">Pontuação : <span>0</span></h2>
 
 			<div class="popover_btns">
 				<button type="button" class="btn btn_blue" id="restart" disabled>RESTART</button>
-				<a href="index.html" class="btn btn_red">Voltar</a>
+				<button type="button" class="btn btn_red" id="backToStart">Voltar</button>
 			</div>
 		</div>
 
 		<footer>
-			Desenvolvido por <a href="https://portifolio-vitor-henriqueas.vercel.app/" target="_blank">
-			<strong>Vitor Henrique</strong></a> &copy; 2024
+			Desenvolvido por <a href="https://portifolio-vitor-henriqueas.vercel.app/" target="_blank" rel="noopener">
+			<strong>Vitor Henrique</strong></a> &copy; <span id="year">2024</span>
 		</footer>
 	</main>
-
-	<script src="script.js"></script>
 </body>
 </html>
