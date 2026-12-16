@@ -39,12 +39,35 @@
 		<div class="points disabled">
 			<h3 class="score">Minha Pontuação: <span aria-live="polite">0</span></h3>
 			<h5 class="recorde">Recorde: <span>0</span></h5>
+			<p class="mode-info"></p>
 		</div>
 
 		<p class="status disabled" aria-live="polite"></p>
 
 		<button type="button" class="btn btn_start" id="startGame">Iniciar Jogo</button>
 		<p class="hint">Aperte Enter para começar. Jogue clicando nas cores ou pelas teclas Q, W, A e S (ou 1 a 4).</p>
+
+		<!-- OPÇÕES DA PARTIDA (ficam salvas no navegador) -->
+		<section class="options" aria-label="Opções da partida">
+			<div class="option-group" role="group" aria-labelledby="difficultyLabel">
+				<span id="difficultyLabel" class="option-label">Dificuldade</span>
+				<div class="segmented">
+					<button type="button" data-difficulty="facil" aria-pressed="false">Fácil</button>
+					<button type="button" data-difficulty="normal" aria-pressed="true">Normal</button>
+					<button type="button" data-difficulty="rapido" aria-pressed="false">Rápido</button>
+				</div>
+			</div>
+
+			<label class="toggle">
+				<input type="checkbox" id="reverseMode">
+				<span><strong>Modo reverso</strong><small>Repita a sequência de trás para frente</small></span>
+			</label>
+
+			<label class="toggle">
+				<input type="checkbox" id="secondChance" checked>
+				<span><strong>Segunda chance</strong><small>Um erro perdoado por partida, com a sequência tocando de novo</small></span>
+			</label>
+		</section>
 
 		<!-- INTERFACE DO GENIUS -->
 

@@ -10,6 +10,11 @@ const myRecord = document.querySelector('.recorde > span');
 const myPoints = document.querySelector('.points');
 const statusText = document.querySelector('.status');
 const newRecord = document.querySelector('.new-record');
+const modeInfo = document.querySelector('.mode-info');
+const options = document.querySelector('.options');
+const difficultyButtons = [...document.querySelectorAll('[data-difficulty]')];
+const reverseInput = document.querySelector('#reverseMode');
+const secondChanceInput = document.querySelector('#secondChance');
 
 const windowGameOver = document.querySelector('.game-over');
 const btnRestart = document.querySelector('#restart');
@@ -22,6 +27,16 @@ const soundToggle = document.querySelector('#soundToggle');
 const RECORD_KEY = 'genius:record';
 const THEME_KEY = 'genius:theme';
 const SOUND_KEY = 'genius:sound';
+const DIFFICULTY_KEY = 'genius:difficulty';
+const REVERSE_KEY = 'genius:reverse';
+const SECOND_CHANCE_KEY = 'genius:secondChance';
+
+// Velocidade por dificuldade: tempo por cor no começo, quanto acelera a cada 4 níveis e o mínimo
+const DIFFICULTIES = {
+	facil: { name: 'Fácil', start: 650, step: 50, min: 400 },
+	normal: { name: 'Normal', start: 500, step: 60, min: 260 },
+	rapido: { name: 'Rápido', start: 400, step: 60, min: 180 },
+};
 
 // Notas do Simon original: verde E3, vermelho A4, amarelo C#4, azul E4
 const FREQUENCIES = [164.81, 440, 277.18, 329.63];
@@ -57,6 +72,10 @@ const state = {
 	recordAtStart: 0, // recorde no começo da partida, para avisar quando ele for batido
 	acceptingInput: false,
 	soundOn: readStorage(SOUND_KEY) !== 'off',
+	difficulty: Object.hasOwn(DIFFICULTIES, readStorage(DIFFICULTY_KEY)) ? readStorage(DIFFICULTY_KEY) : 'normal',
+	reverse: readStorage(REVERSE_KEY) === 'on',
+	secondChance: readStorage(SECOND_CHANCE_KEY) !== 'off',
+	chancesLeft: 0, // segundas chances que ainda restam nesta partida
 	gameId: 0, // muda a cada partida, para cancelar uma sequência que ainda esteja tocando
 };
 
@@ -97,8 +116,16 @@ const playTone = (frequency, duration, type = 'sine') => {
 	oscillator.stop(now + seconds + 0.02);
 };
 
-// VELOCIDADE: começa em 500 ms por cor e acelera a cada 4 níveis, até 260 ms
-const stepInterval = () => Math.max(260, 500 - Math.floor((state.sequence.length - 1) / 4) * 60);
+// VELOCIDADE: depende da dificuldade e acelera a cada 4 níveis, até o mínimo
+const stepInterval = () => {
+	const { start, step, min } = DIFFICULTIES[state.difficulty];
+	return Math.max(min, start - Math.floor((state.sequence.length - 1) / 4) * step);
+};
+
+// Cor que o jogador precisa acertar agora (no modo reverso, a sequência vem de trás para frente)
+const expectedColor = () => state.reverse
+	? state.sequence[state.sequence.length - 1 - state.step]
+	: state.sequence[state.step];
 
 // Acende uma cor (com som) pelo tempo indicado
 const lightColor = async (color, duration) => {
@@ -115,7 +142,16 @@ const setStatus = (text) => {
 
 // Mostra quantas cores da sequência o jogador já acertou nesta rodada
 const showProgress = () => {
-	setStatus(`Sua vez! ${state.step} de ${state.sequence.length}`);
+	const reverse = state.reverse ? ' (de trás para frente)' : '';
+	setStatus(`Sua vez${reverse}! ${state.step} de ${state.sequence.length}`);
+};
+
+// Resumo das opções da partida, mostrado junto da pontuação
+const updateModeInfo = () => {
+	const parts = [DIFFICULTIES[state.difficulty].name];
+	if (state.reverse) parts.push('Reverso');
+	if (state.secondChance) parts.push(state.chancesLeft > 0 ? '❤️ Segunda chance' : '🤍 Segunda chance usada');
+	modeInfo.textContent = parts.join(' · ');
 };
 
 // Toca a sequência inteira; os cliques só são aceitos depois que ela termina
@@ -159,8 +195,9 @@ const updateScore = () => {
 const handleInput = (color) => {
 	if (!state.acceptingInput) return;
 
-	if (color !== state.sequence[state.step]) {
-		gameOver();
+	if (color !== expectedColor()) {
+		if (state.chancesLeft > 0) useSecondChance();
+		else gameOver();
 		return;
 	}
 
@@ -179,6 +216,25 @@ const handleInput = (color) => {
 			if (gameId === state.gameId) nextRound();
 		}, PAUSE_BETWEEN_LEVELS);
 	}
+};
+
+// Primeiro erro com a segunda chance ligada: avisa, toca a sequência de novo e o jogador recomeça a rodada
+const useSecondChance = () => {
+	state.acceptingInput = false;
+	state.chancesLeft--;
+	updateModeInfo();
+	genius.classList.add('locked', 'shake');
+	playTone(ERROR_FREQUENCY, 300, 'sawtooth');
+	if (navigator.vibrate) navigator.vibrate(100);
+	setStatus('Errou! Segunda chance: veja a sequência de novo');
+
+	const gameId = state.gameId;
+	setTimeout(() => {
+		genius.classList.remove('shake');
+		if (gameId !== state.gameId) return;
+		state.step = 0;
+		playSequence();
+	}, 1200);
 };
 
 // Erro: treme o tabuleiro, toca um som grave e mostra o Game Over
@@ -205,11 +261,14 @@ const playGame = () => {
 	state.sequence = [];
 	state.score = 0;
 	state.recordAtStart = state.record;
+	state.chancesLeft = state.secondChance ? 1 : 0;
+	updateModeInfo();
 	myScore.textContent = state.score;
 
 	windowGameOver.classList.add('disabled');
 	startGame.classList.add('disabled');
 	hint.classList.add('disabled');
+	options.classList.add('disabled');
 	genius.classList.remove('disabled');
 	myPoints.classList.remove('disabled');
 	statusText.classList.remove('disabled');
@@ -227,6 +286,7 @@ const backToStart = () => {
 	startGame.classList.remove('disabled');
 	startGame.disabled = false;
 	hint.classList.remove('disabled');
+	options.classList.remove('disabled');
 	startGame.focus();
 };
 
@@ -249,7 +309,7 @@ document.addEventListener('keydown', (event) => {
 	if (event.repeat || event.ctrlKey || event.metaKey || event.altKey) return;
 
 	// Enter ou espaço: começa na tela inicial e recomeça no Game Over (num botão, o próprio botão já responde)
-	if ((event.key === 'Enter' || event.key === ' ') && event.target.tagName !== 'BUTTON') {
+	if ((event.key === 'Enter' || event.key === ' ') && !event.target.closest?.('button, input, a')) {
 		if (!startGame.classList.contains('disabled')) {
 			event.preventDefault();
 			startGame.click();
@@ -291,7 +351,33 @@ soundToggle.addEventListener('click', () => {
 	applySound();
 });
 
+// OPÇÕES DA PARTIDA
+const applyOptions = () => {
+	difficultyButtons.forEach((button) => {
+		button.setAttribute('aria-pressed', String(button.dataset.difficulty === state.difficulty));
+	});
+	reverseInput.checked = state.reverse;
+	secondChanceInput.checked = state.secondChance;
+};
+
+difficultyButtons.forEach((button) => button.addEventListener('click', () => {
+	state.difficulty = button.dataset.difficulty;
+	writeStorage(DIFFICULTY_KEY, state.difficulty);
+	applyOptions();
+}));
+
+reverseInput.addEventListener('change', () => {
+	state.reverse = reverseInput.checked;
+	writeStorage(REVERSE_KEY, state.reverse ? 'on' : 'off');
+});
+
+secondChanceInput.addEventListener('change', () => {
+	state.secondChance = secondChanceInput.checked;
+	writeStorage(SECOND_CHANCE_KEY, state.secondChance ? 'on' : 'off');
+});
+
 // INÍCIO
+applyOptions();
 applyTheme(document.documentElement.classList.contains('dark_theme'));
 applySound();
 myRecord.textContent = state.record;
