@@ -3,6 +3,9 @@
 <head>
 	<meta charset="UTF-8">
 	<meta name="viewport" content="width=device-width, initial-scale=1.0">
+	<!-- Segurança: só carrega arquivos do próprio site (e a fonte do Google) e bloqueia scripts inline, plugins e formulários -->
+	<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'none'; object-src 'none'; base-uri 'self'; form-action 'none'; upgrade-insecure-requests">
+	<meta name="referrer" content="strict-origin-when-cross-origin">
 	<title>Genius - Jogo</title>
 	<meta name="description" content="Jogo Genius em HTML, CSS e JavaScript: repita a sequência de cores e sons, jogue pelo teclado ou toque e bata o seu recorde.">
 
@@ -11,14 +14,7 @@
 	<meta property="og:description" content="Repita a sequência de cores e sons e bata o seu recorde.">
 	<meta property="og:url" content="https://vitor-henriqueas.github.io/jogo-genius/">
 
-	<!-- Aplica o tema salvo antes da primeira pintura, para a tela não piscar -->
-	<script>
-		(() => {
-			const saved = localStorage.getItem('genius:theme');
-			const dark = saved ? saved === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
-			if (dark) document.documentElement.className = 'dark_theme';
-		})();
-	</script>
+	<script src="theme.js"></script>
 
 	<link rel="preconnect" href="https://fonts.googleapis.com">
 	<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -48,7 +44,7 @@
 		<p class="status disabled" aria-live="polite"></p>
 
 		<button type="button" class="btn btn_start" id="startGame">Iniciar Jogo</button>
-		<p class="hint">Jogue clicando nas cores ou pelas teclas Q, W, A e S (ou 1 a 4).</p>
+		<p class="hint">Aperte Enter para começar. Jogue clicando nas cores ou pelas teclas Q, W, A e S (ou 1 a 4).</p>
 
 		<!-- INTERFACE DO GENIUS -->
 
@@ -64,10 +60,11 @@
 		<div class="popover game-over disabled" role="dialog" aria-labelledby="gameOverTitle">
 			<h2 id="gameOverTitle">
 				Você <span class="defeat">Perdeu</span> o Jogo! <br><br>
-				Clique em RESTART para iniciar um novo jogo
+				Clique em RESTART ou aperte Enter para jogar de novo
 			</h2>
 
 			<h2 class="score2">Pontuação : <span>0</span></h2>
+			<p class="new-record disabled">🏆 Novo recorde!</p>
 
 			<div class="popover_btns">
 				<button type="button" class="btn btn_blue" id="restart" disabled>RESTART</button>
@@ -76,7 +73,7 @@
 		</div>
 
 		<footer>
-			Desenvolvido por <a href="https://portifolio-vitor-henriqueas.vercel.app/" target="_blank" rel="noopener">
+			Desenvolvido por <a href="https://portifolio-vitor-henriqueas.vercel.app/" target="_blank" rel="noopener noreferrer">
 			<strong>Vitor Henrique</strong></a> &copy; <span id="year">2024</span>
 		</footer>
 	</main>
