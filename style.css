@@ -255,7 +255,8 @@ header {
 
 	padding: 10px;
 	width: 300px;
-	height: 350px;
+	min-height: 350px;
+	gap: 10px;
 	border-radius: 10px;
 }
 
@@ -269,6 +270,17 @@ header {
 }
 
 .defeat { color: #9f0c0c; }
+
+.new-record {
+	font-weight: 700;
+	color: #b8860b;
+	animation: pulse 1s ease-in-out infinite alternate;
+}
+
+@keyframes pulse {
+	from { transform: scale(1); }
+	to { transform: scale(1.08); }
+}
 .score2 {
 	border-width: 3px 0 3px 0;
 	border-style: double;

@@ -22,6 +22,8 @@ O jogo Genius tem como objetivo avaliar a memória dos jogadores de maneira inte
 - Dá para jogar clicando, tocando na tela ou pelo teclado: **Q** (verde), **W** (vermelho), **A** (amarelo) e **S** (azul), ou **1** a **4**.
 - A cada nível a sequência ganha uma cor e fica um pouco mais rápida.
 - O recorde, o tema e a opção de som ficam salvos no navegador.
+- **Enter** ou **espaço** começa a partida e recomeça depois do Game Over.
+- Durante a sua vez, o jogo mostra quantas cores você já acertou da sequência, e o Game Over avisa quando você bate o recorde.
 
 ---
 
