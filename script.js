@@ -19,22 +19,21 @@ let order = [];
 let clickedOrder = [];
 let score = 0;
 let record = 0;
-let cookie = '';
-let cookieValue = getCookieValue("cookieRecord") || 0;
 let startGenius = false;
+let acceptingInput = false;
 
-const date = new Date();
-date.setTime(date.getTime() + (1*24*60*60*1000));
-var expires = `expires= ${date.toUTCString()}`;
+// Recorde salvo no localStorage (não expira). Lê o cookie antigo só para não perder recordes já salvos.
+const RECORD_KEY = 'genius:record';
+let savedRecord = Number(localStorage.getItem(RECORD_KEY)) || getCookieValue("cookieRecord") || 0;
 
-// Valor de um cookie
+// Valor de um cookie (usado só para migrar o recorde antigo)
 function getCookieValue(cookieName) {
 	const cookieMatch = document.cookie.match(new RegExp(`(^| )${cookieName}=([^;]+)`));
 	return cookieMatch ? parseInt(cookieMatch[2]) : null;
 }
 
 window.addEventListener('load', () => {
-	myRecord.innerHTML = cookieValue;
+	myRecord.innerHTML = savedRecord;
 });
 
 lightDark.onclick = () => {
@@ -47,11 +46,17 @@ let shuffleOrder = () => {
 	let colorOrder = Math.floor(Math.random() * 4);
 	order[order.length] = colorOrder;
 	clickedOrder = [];
+	acceptingInput = false;
 
 	for(let i in order) {
 		let elementColor = createColorElement(order[i]);
 		lightColor(elementColor, Number(i) + 1);
 	}
+
+	// Só libera os cliques depois que a sequência termina de tocar
+	setTimeout(() => {
+		acceptingInput = true;
+	}, order.length * 500);
 }
 
 //Acende a próxima cor
@@ -72,7 +77,7 @@ let checkOrder = () => {
 	for(let i in clickedOrder) {
 		if(clickedOrder[i] != order[i]) {
 			gameOver();
-			break;
+			return;
 		}
 	}
 	if(clickedOrder.length == order.length) {
@@ -82,7 +87,16 @@ let checkOrder = () => {
 
 //funcao para o clique do usuário
 let handleClick = (color) => {
+	if(!acceptingInput) return;
+
 	clickedOrder[clickedOrder.length] = color;
+
+	// Errou ou completou a sequência: trava novos cliques até a próxima rodada
+	const lastIndex = clickedOrder.length - 1;
+	if(clickedOrder[lastIndex] != order[lastIndex] || clickedOrder.length == order.length) {
+		acceptingInput = false;
+	}
+
 	createColorElement(color).classList.add('selected');
 
 	setTimeout(() => {
@@ -109,6 +123,7 @@ let nextLevel = () => {
 
 //funcao para game over
 let gameOver = () => {
+	acceptingInput = false;
 	myScore2.innerHTML = score;
 
 	btnRestart.disabled = false;
@@ -132,37 +147,38 @@ let playGame = () => {
 colors.forEach((color, index) => color.addEventListener('click', () => handleClick(index)));
 
 //inicia o jogo
+// Os botões são desativados no clique para que um duplo clique não rode a ação duas vezes
 startGame.addEventListener('click', () => {
+	startGame.disabled = true;
 	setTimeout(() => {
 		playGame();
-		startGame.disabled = true;
 	},500);
 });
 
 btnRestart.addEventListener('click', () => {
+	btnRestart.disabled = true;
 	setTimeout(() => {
 		windowGameOver.classList.add('disabled');
 		windowNextLevel.classList.add('disabled');
-		btnRestart.disabled = true;
 		playGame();
 	}, 500);
 });
 
 btnImReady.addEventListener('click', () => {
+	btnImReady.disabled = true;
 	score++;
 	record = Math.max(score, record);
 
-	if (record > cookieValue) {
-		cookieValue = record;
-		document.cookie = `cookieRecord=${cookieValue}; ${expires}; path=/;`;
-}
+	if (record > savedRecord) {
+		savedRecord = record;
+		localStorage.setItem(RECORD_KEY, savedRecord);
+	}
 
 	setTimeout(() => {
 		windowNextLevel.classList.add('disabled');
-		btnImReady.disabled = true;
 		shuffleOrder();
 	}, 500);
 	
 	myScore.innerHTML = score;
-	myRecord.innerHTML = cookieValue;
+	myRecord.innerHTML = savedRecord;
 });
